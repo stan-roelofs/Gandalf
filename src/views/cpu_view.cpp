@@ -1,5 +1,7 @@
 #include "cpu_view.h"
 
+#include <optional>
+
 #include <imgui.h>
 
 #include "debugger.h"
@@ -7,12 +9,12 @@
 
 namespace gui
 {
-    CPUView::CPUView(const bool& debug_enabled, bool& gb_pause, bool& block_audio, bool& step, std::optional<gandalf::word>& breakpoint):
+    CPUView::CPUView(const bool& debug_enabled, bool& gb_pause, bool& block_audio, bool& step, Breakpoints& breakpoints):
         debug_enabled_(debug_enabled),
         gb_pause_(gb_pause),
         block_audio_(block_audio),
         step_(step),
-        breakpoint_(breakpoint)
+        breakpoints_(breakpoints)
     {
     }
 
@@ -153,7 +155,12 @@ namespace gui
         }
 
         const gandalf::Memory& memory = gameboy_->GetMemory();
-        if (ImGui::BeginTable("Debugger", 3, ImGuiTableFlags_ScrollY)) {
+        if (ImGui::BeginTable("Debugger", 4, ImGuiTableFlags_ScrollY)) {
+            ImGui::TableSetupColumn("##Breakpoint", ImGuiTableColumnFlags_WidthFixed, 14.0f);
+            ImGui::TableSetupColumn("##Address", ImGuiTableColumnFlags_WidthFixed, 52.0f);
+            ImGui::TableSetupColumn("##Bytes", ImGuiTableColumnFlags_WidthFixed, 80.0f);
+            ImGui::TableSetupColumn("##Instruction", ImGuiTableColumnFlags_WidthStretch);
+
             static gandalf::word last_pc = registers.program_counter;
             if (last_pc != registers.program_counter) {
                 ImGui::SetScrollY(registers.program_counter * ImGui::GetTextLineHeightWithSpacing());
@@ -177,15 +184,18 @@ namespace gui
                     if (current_address == registers.program_counter)
                         ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg1, ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 0.0f, 0.5f)));
 
+                    const ImVec2 breakpoint_cell = ImGui::GetCursorScreenPos();
+                    const ImVec2 breakpoint_center(
+                        breakpoint_cell.x + ImGui::GetColumnWidth() * 0.5f,
+                        breakpoint_cell.y + ImGui::GetTextLineHeight() * 0.5f);
+                    bool has_breakpoint = breakpoints_.Contains(current_address);
+
+                    ImGui::TableSetColumnIndex(1);
                     char address[5];
                     address[4] = '\0';
                     snprintf(address, 5, "%04X", current_address);
-                    if (ImGui::Selectable(address, breakpoint_ && *breakpoint_ == current_address, ImGuiSelectableFlags_AllowDoubleClick | ImGuiSelectableFlags_SpanAllColumns)) {
-                        if (breakpoint_ && *breakpoint_ == current_address)
-                            breakpoint_ = std::nullopt;
-                        else
-                            breakpoint_ = current_address;
-                    }
+                    if (ImGui::Selectable(address, false, ImGuiSelectableFlags_AllowDoubleClick | ImGuiSelectableFlags_SpanAllColumns))
+                        has_breakpoint = breakpoints_.Toggle(current_address);
                     ImGui::TableNextColumn();
 
                     auto opcode = memory.Read(current_address++, false);
@@ -218,6 +228,14 @@ namespace gui
                     case 2:
                         ImGui::Text(instruction.name, op1 | (op2 << 8));
                         break;
+                    }
+
+                    if (has_breakpoint)
+                    {
+                        ImGui::GetWindowDrawList()->AddCircleFilled(
+                            breakpoint_center,
+                            ImGui::GetTextLineHeight() * 0.22f,
+                            IM_COL32(255, 0, 0, 255));
                     }
                 }
 

@@ -1,11 +1,10 @@
 #ifndef __GUI_CPU_VIEW_H
 #define __GUI_CPU_VIEW_H
 
-#include <optional>
-
 #include <gandalf/gameboy.h>
 #include <gandalf/lcd.h>
 
+#include "../breakpoints.h"
 #include "gui_element.h"
 
 namespace gui
@@ -13,7 +12,7 @@ namespace gui
     class CPUView: public GUIElement
     {
     public:
-        CPUView(const bool& debug_enabled, bool& gb_pause, bool& block_audio, bool& step, std::optional<gandalf::word>& breakpoint);
+        CPUView(const bool& debug_enabled, bool& gb_pause, bool& block_audio, bool& step, Breakpoints& breakpoints);
 
         void Render() override;
 
@@ -22,7 +21,7 @@ namespace gui
         bool& gb_pause_;
         bool& block_audio_;
         bool& step_;
-        std::optional<gandalf::word>& breakpoint_;
+        Breakpoints& breakpoints_;
     };
 }
 

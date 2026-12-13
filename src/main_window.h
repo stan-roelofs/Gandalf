@@ -1,12 +1,12 @@
 #ifndef __GB_APP_MAIN_WINDOW_H
 #define __GB_APP_MAIN_WINDOW_H
 
-#include <optional>
 #include <filesystem>
 #include <thread>
 
 #include <gandalf/gameboy.h>
 
+#include "breakpoints.h"
 #include "gui_context.h"
 #include "settings.h"
 #include "settings_window.h"
@@ -36,7 +36,7 @@ namespace gui {
         void QuickLoad();
 
         std::shared_ptr<gandalf::Gameboy> gameboy_;
-        std::optional<gandalf::word> breakpoint_;
+        Breakpoints breakpoints_;
         bool step_;
         bool gb_pause_; // TODO should these bools be volatile ?
         bool gb_is_paused_;

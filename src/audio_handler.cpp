@@ -63,7 +63,8 @@ void SDLAudioHandler::Play(float left, float right)
     if (index_ == kBufferSizeSamples * kNumberOfChannels)
     {
         if (wait_) {
-            while (gb_thread_running_ && wait_ && SDL_GetQueuedAudioSize(device_id_) > kBufferSizeBytes) {}
+            while (gb_thread_running_ && wait_ && SDL_GetQueuedAudioSize(device_id_) > kBufferSizeBytes)
+                SDL_Delay(1);
 
             SDL_QueueAudio(device_id_, audio_buffer_.data(), kBufferSizeBytes);
         }

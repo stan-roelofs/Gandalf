@@ -27,6 +27,7 @@ add_subdirectory(external/json)
 add_subdirectory(external/nativefiledialog-extended)
 
 set(HEADERS
+  src/breakpoints.h
   src/audio_handler.h
   src/gui_context.h
   src/main_window.h

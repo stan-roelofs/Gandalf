@@ -2,7 +2,6 @@
 
 #include <iostream>
 #include <fstream>
-#include <optional>
 
 #include <imgui.h>
 #include <imgui_impl_sdl.h>
@@ -38,23 +37,32 @@ namespace {
 
 namespace gui
 {
-    void GameboyThread(gandalf::Gameboy* gb, const bool* thread_run, bool* gb_paused, bool* gb_is_paused, bool* step, std::optional<gandalf::word>* breakpoint)
+    void GameboyThread(gandalf::Gameboy* gb, const bool* thread_run, bool* gb_paused, bool* gb_is_paused, bool* step, gui::Breakpoints* breakpoints)
     {
+        bool skip_breakpoint_once = false;
+        gandalf::word skipped_breakpoint_address = 0;
         while (*thread_run)
         {
-            if (*breakpoint && *breakpoint == gb->GetCPU().GetRegisters().program_counter)
+            const gandalf::word program_counter = gb->GetCPU().GetRegisters().program_counter;
+            if (!*gb_paused &&
+                (!skip_breakpoint_once || program_counter != skipped_breakpoint_address) &&
+                breakpoints->Contains(program_counter))
             {
                 *gb_paused = true;
                 *gb_is_paused = true;
+                skip_breakpoint_once = true;
+                skipped_breakpoint_address = program_counter;
             }
 
             if (!*gb_paused)
             {
                 *gb_is_paused = false;
+                skip_breakpoint_once = false;
                 gb->Run();
             }
             else if (*step)
             {
+                skip_breakpoint_once = false;
                 gb->Run();
                 *step = false;
                 *gb_is_paused = true;
@@ -89,7 +97,7 @@ namespace gui
     {
         gui_elements_.push_back(std::move(std::make_unique<GameboyView>(gui_context_)));
         gui_elements_.push_back(std::move(std::make_unique<VRAMView>(gui_context_.GetSettings().show_debug))); // TODO pass context
-        gui_elements_.push_back(std::move(std::make_unique<CPUView>(gui_context_.GetSettings().show_debug, gb_pause_, block_audio_, step_, breakpoint_)));
+        gui_elements_.push_back(std::move(std::make_unique<CPUView>(gui_context_.GetSettings().show_debug, gb_pause_, block_audio_, step_, breakpoints_)));
         gui_elements_.push_back(std::move(std::make_unique<MemoryView>(gui_context_.GetSettings().show_debug)));
         gui_elements_.push_back(std::move(std::make_unique<CartridgeView>(gui_context_.GetSettings().show_debug)));
         gui_elements_.push_back(std::move(std::make_unique<APUView>(gui_context_.GetSettings().show_debug)));
@@ -455,7 +463,7 @@ namespace gui
             element->SetGameboy(gameboy_);
 
         gb_thread_run_ = true;
-        gb_thread_ = std::thread(GameboyThread, gameboy_.get(), &gb_thread_run_, &gb_pause_, &gb_is_paused_, &step_, &breakpoint_);
+        gb_thread_ = std::thread(GameboyThread, gameboy_.get(), &gb_thread_run_, &gb_pause_, &gb_is_paused_, &step_, &breakpoints_);
     }
 
     std::unique_ptr<gandalf::ROM> MainWindow::LoadBootROM(const std::filesystem::path& path)
